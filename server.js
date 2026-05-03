@@ -140,6 +140,12 @@ const noCacheHeaders = {
   }
 };
 
+// Landing page at root — marketing page for social media / new visitors
+app.get('/', (req, res) => {
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+  res.sendFile(path.join(__dirname, 'landing.html'));
+});
+
 // Serve existing static pages (privacy, safety, delete-account, admin)
 const staticPages = ['privacy.html', 'safety.html', 'delete-account.html', 'lunara_admin.html'];
 staticPages.forEach(page => {
@@ -161,14 +167,13 @@ if (fs.existsSync(distPath)) {
   app.use(express.static(distPath, noCacheHeaders));
 }
 
-// SPA fallback — serve React app's index.html for all other routes
+// SPA fallback — serve React app's index.html for app routes (/login, /home, etc.)
 app.use((req, res) => {
   res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
   const reactIndex = path.join(distPath, 'index.html');
   if (fs.existsSync(reactIndex)) {
     res.sendFile(reactIndex);
   } else {
-    // Fallback to old index.html if dist not built yet
     res.sendFile(path.join(__dirname, 'index.html'));
   }
 });
