@@ -39,6 +39,15 @@ function ProtectedLayout() {
   );
 }
 
+function AuthHashRedirect() {
+  // Catch Supabase auth error/recovery hashes at any URL and redirect to /reset-password
+  const hash = window.location.hash;
+  if (hash && (hash.includes('error=') || hash.includes('type=recovery') || hash.includes('access_token='))) {
+    return <Navigate to={'/reset-password' + hash} replace />;
+  }
+  return null;
+}
+
 function PublicRoute({ children }) {
   const { user, loading } = useAuth();
   if (loading) return null;
@@ -66,7 +75,7 @@ export default function App() {
             <Route path="/safety" element={<Safety />} />
             <Route path="/privacy-settings" element={<PrivacySettings />} />
           </Route>
-          <Route path="*" element={<Navigate to="/home" replace />} />
+          <Route path="*" element={<><AuthHashRedirect /><Navigate to="/home" replace /></>} />
         </Routes>
       </AuthProvider>
     </BrowserRouter>

@@ -90,9 +90,26 @@ export default function ResetPassword() {
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [ready, setReady] = useState(false);
+  const [expired, setExpired] = useState(false);
   const navigate = useNavigate();
 
   useEffect(() => {
+    // Check for error in URL hash (e.g. expired/invalid link)
+    const hash = window.location.hash;
+    if (hash && hash.includes('error=')) {
+      const params = new URLSearchParams(hash.substring(1));
+      const errorCode = params.get('error_code');
+      const errorDesc = params.get('error_description');
+      if (errorCode === 'otp_expired' || (errorDesc && errorDesc.includes('expired'))) {
+        setExpired(true);
+        return;
+      }
+      if (errorDesc) {
+        setError(errorDesc.replace(/\+/g, ' '));
+        return;
+      }
+    }
+
     // Listen for the PASSWORD_RECOVERY event from Supabase
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
       if (event === 'PASSWORD_RECOVERY') {
@@ -148,6 +165,34 @@ export default function ResetPassword() {
       setLoading(false);
     }
   };
+
+  if (expired) {
+    return (
+      <div style={pageStyle}>
+        <div style={cardStyle} className="anim-in">
+          <div style={successStyle}>
+            <div style={{ ...checkIconStyle, background: '#fde8e8', color: '#c53030' }}>!</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              <h2 style={{ ...titleStyle, fontSize: '22px' }}>Link expired</h2>
+              <p style={descriptionStyle}>
+                This password reset link has expired or is no longer valid. Please request a new one.
+              </p>
+            </div>
+            <Link
+              to="/forgot-password"
+              className="btn btn-primary btn-lg btn-full"
+              style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+            >
+              Request new link
+            </Link>
+            <Link to="/login" style={linkStyle}>
+              Back to login
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   if (success) {
     return (
