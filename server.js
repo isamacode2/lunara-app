@@ -7,6 +7,14 @@ const app = express();
 app.use(express.json());
 const PORT = process.env.PORT || 3000;
 
+// One address for everything: old addresses go to the same page on the main site
+const MAIN_SITE = 'https://www.joinlunara.io';
+const OLD_HOSTS = ['joinlunara.io', 'lunara.dating', 'www.lunara.dating', 'app.lunara.dating'];
+app.use((req, res, next) => {
+  if (!OLD_HOSTS.includes(req.hostname)) return next();
+  res.redirect(301, MAIN_SITE + req.originalUrl);
+});
+
 // ── Admin API ──────────────────────────────
 function getAdminSupabase() {
   return createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_KEY);
@@ -147,7 +155,7 @@ app.get('/', (req, res) => {
 });
 
 // Serve existing static pages (privacy, safety, delete-account, admin)
-const staticPages = ['privacy.html', 'safety.html', 'delete-account.html', 'lunara_admin.html'];
+const staticPages = ['privacy.html', 'terms.html', 'safety.html', 'delete-account.html', 'lunara_admin.html'];
 staticPages.forEach(page => {
   const route = '/' + page.replace('.html', '');
   app.get(route, (req, res) => {
