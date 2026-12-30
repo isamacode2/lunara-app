@@ -58,7 +58,13 @@ app.get('/admin-api/verifications', async (req, res) => {
       .select('*, profile:profiles(id, display_name, avatar_url, relationship_style, created_at)')
       .order('created_at', { ascending: false });
     if (error) throw error;
-    res.json(data || []);
+    // Selfies are kept in a private store, so make links that work for an hour
+    const rows = await Promise.all((data || []).map(async (r) => {
+      if (!r.selfie_url || r.selfie_url.startsWith('http')) return r;
+      const { data: link } = await supabase.storage.from('verifications').createSignedUrl(r.selfie_url, 3600);
+      return { ...r, selfie_url: link?.signedUrl || null };
+    }));
+    res.json(rows);
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
